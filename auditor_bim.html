@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auditor BIM · CONSAG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;1,9..144,400&family=JetBrains+Mono:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<style>
+:root {
+  --navy-900: #0a1e3a;
+  --navy-800: #122848;
+  --navy-700: #1a3358;
+  --navy-600: #2a4468;
+  --orange: #ff6a13;
+  --orange-soft: #ff8a3d;
+  --orange-glow: rgba(255, 106, 19, 0.15);
+  --cream: #f5f0e8;
+  --cream-soft: #faf6ef;
+  --ink: #0d0d0f;
+  --muted: #6b7280;
+  --line: #e4dccf;
+  --ok: #15803d;
+  --warn: #b45309;
+  --err: #b91c1c;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 15% -10%, rgba(255, 106, 19, 0.08), transparent 50%),
+    radial-gradient(ellipse at 95% 110%, rgba(10, 30, 58, 0.06), transparent 50%),
+    var(--cream);
+}
+
+/* Grain overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: multiply;
+  opacity: 0.5;
+}
+
+.container {
+  position: relative;
+  z-index: 2;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+
+/* HEADER */
+header {
+  padding: 40px 0 24px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  background: var(--navy-900);
+  display: grid;
+  place-items: center;
+  position: relative;
+  clip-path: polygon(0 0, 100% 0, 100% 80%, 80% 100%, 0 100%);
+}
+
+.brand-mark::after {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background: var(--orange);
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 60% 100%, 0 100%);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.brand-text .name {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  color: var(--navy-900);
+}
+
+.brand-text .sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-top: 4px;
+}
+
+.header-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.header-meta .live {
+  color: var(--orange);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.header-meta .live::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--orange);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* HERO */
+.hero {
+  padding: 72px 0 56px;
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 60px;
+  align-items: end;
+}
+
+.hero h1 {
+  font-family: 'Fraunces', serif;
+  font-weight: 500;
+  font-size: clamp(48px, 6vw, 88px);
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  color: var(--navy-900);
+}
+
+.hero h1 em {
+  font-style: italic;
+  font-weight: 300;
+  color: var(--orange);
+}
+
+.hero-meta {
+  border-top: 1px solid var(--navy-900);
+  padding-top: 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.hero-meta dt {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.hero-meta dd {
+  font-family: 'Fraunces', serif;
+  font-size: 17px;
+  color: var(--navy-900);
+  font-weight: 500;
+}
+
+/* WORKFLOW */
+.workflow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  background: var(--navy-900);
+  border: 1px solid var(--navy-900);
+  margin-bottom: 48px;
+}
+
+.step {
+  background: var(--cream-soft);
+  padding: 24px 22px;
+  position: relative;
+  min-height: 120px;
+  transition: background 0.3s;
+}
+
+.step.active {
+  background: var(--navy-900);
+  color: var(--cream);
+}
+
+.step.done {
+  background: var(--orange);
+  color: white;
+}
+
+.step-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  opacity: 0.5;
+  letter-spacing: 0.1em;
+}
+
+.step-title {
+  font-family: 'Fraunces', serif;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin-top: 8px;
+}
+
+.step-desc {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+.step.active .step-desc, .step.done .step-desc { color: rgba(255,255,255,0.75); }
+.step.active .step-num, .step.done .step-num { opacity: 0.85; }
+
+/* CARDS */
+.panel {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 40px;
+  margin-bottom: 32px;
+  position: relative;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 20px;
+  margin-bottom: 28px;
+}
+
+.panel-title {
+  font-family: 'Fraunces', serif;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--navy-900);
+}
+
+.panel-title em {
+  font-style: italic;
+  color: var(--orange);
+}
+
+.panel-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+}
+
+/* UPLOAD */
+.uploader {
+  border: 2px dashed var(--line);
+  padding: 56px 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+  background: var(--cream-soft);
+}
+
+.uploader:hover, .uploader.dragover {
+  border-color: var(--orange);
+  background: var(--orange-glow);
+}
+
+.uploader-icon {
+  font-family: 'Fraunces', serif;
+  font-size: 48px;
+  color: var(--navy-900);
+  font-weight: 300;
+  line-height: 1;
+  margin-bottom: 12px;
+}
+
+.uploader strong {
+  display: block;
+  font-family: 'Fraunces', serif;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--navy-900);
+  margin-bottom: 6px;
+}
+
+.uploader span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.file-info {
+  display: none;
+  padding: 20px;
+  background: var(--navy-900);
+  color: var(--cream);
+  margin-top: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.file-info.show { display: flex; }
+
+.file-info .name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+}
+
+.file-info .size {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--orange-soft);
+}
+
+/* FORM */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.form-full { grid-column: 1 / -1; }
+
+label {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+input[type=text], input[type=password], select {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  background: var(--cream-soft);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--navy-900);
+  transition: all 0.2s;
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--navy-900);
+  background: white;
+}
+
+.help {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+  font-style: italic;
+}
+
+/* TOGGLE */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+  background: var(--cream-soft);
+  border: 1px solid var(--line);
+}
+
+.toggle {
+  position: relative;
+  width: 48px;
+  height: 26px;
+  background: var(--line);
+  cursor: pointer;
+  transition: background 0.3s;
+  flex-shrink: 0;
+}
+
+.toggle.on { background: var(--orange); }
+
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: white;
+  transition: left 0.3s;
+}
+
+.toggle.on::after { left: 25px; }
+
+.toggle-label {
+  flex: 1;
+}
+
+.toggle-label strong {
+  font-family: 'Fraunces', serif;
+  font-size: 17px;
+  color: var(--navy-900);
+  display: block;
+}
+
+.toggle-label span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ai-config {
+  display: none;
+  margin-top: 20px;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.ai-config.show { display: grid; }
+
+/* BUTTONS */
+.btn-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.btn {
+  padding: 16px 32px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-primary {
+  background: var(--navy-900);
+  color: var(--cream);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--orange);
+}
+
+.btn-primary:disabled {
+  background: var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--navy-900);
+  border-color: var(--navy-900);
+}
+
+.btn-ghost:hover { background: var(--navy-900); color: var(--cream); }
+
+/* RESULTS */
+.results { display: none; }
+.results.show { display: block; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.stat {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 22px 20px;
+  position: relative;
+}
+
+.stat-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+.stat-value {
+  font-family: 'Fraunces', serif;
+  font-size: 42px;
+  font-weight: 500;
+  color: var(--navy-900);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin-top: 8px;
+}
+
+.stat.danger .stat-value { color: var(--err); }
+.stat.warn .stat-value { color: var(--warn); }
+.stat.ok .stat-value { color: var(--ok); }
+
+.stat-bar {
+  height: 3px;
+  background: var(--line);
+  margin-top: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-bar-fill {
+  height: 100%;
+  background: var(--navy-900);
+  transition: width 0.8s ease;
+}
+
+.stat.danger .stat-bar-fill { background: var(--err); }
+.stat.warn .stat-bar-fill { background: var(--warn); }
+.stat.ok .stat-bar-fill { background: var(--ok); }
+
+/* AUDIT LIST */
+.audit-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+
+.audit-item {
+  background: white;
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: 60px 1fr 120px 100px 100px;
+  align-items: center;
+  gap: 20px;
+  transition: background 0.2s;
+}
+
+.audit-item:hover { background: var(--cream-soft); }
+
+.audit-num {
+  font-family: 'Fraunces', serif;
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--orange);
+  font-style: italic;
+}
+
+.audit-name {
+  font-family: 'Fraunces', serif;
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--navy-900);
+}
+
+.audit-subtitle {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.audit-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 22px;
+  font-weight: 600;
+  text-align: right;
+  color: var(--navy-900);
+}
+
+.audit-pct {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  text-align: right;
+  padding: 4px 10px;
+  display: inline-block;
+}
+
+.audit-pct.crit { background: #fee2e2; color: var(--err); }
+.audit-pct.high { background: #fef3c7; color: var(--warn); }
+.audit-pct.low { background: #dcfce7; color: var(--ok); }
+
+.audit-status {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  text-align: right;
+  color: var(--muted);
+}
+
+/* LOG */
+.log {
+  display: none;
+  background: var(--navy-900);
+  color: var(--cream);
+  padding: 24px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  max-height: 240px;
+  overflow-y: auto;
+  margin-top: 24px;
+}
+
+.log.show { display: block; }
+
+.log-line {
+  padding: 3px 0;
+  opacity: 0.7;
+}
+
+.log-line.new {
+  opacity: 1;
+  color: var(--orange-soft);
+}
+
+.log-line.err { color: #fca5a5; }
+.log-line.ok { color: #86efac; }
+
+/* SPINNER */
+.spin {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: rotate 0.8s linear infinite;
+}
+
+@keyframes rotate { to { transform: rotate(360deg); } }
+
+/* FOOTER */
+footer {
+  padding: 40px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 80px;
+  display: flex;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+}
+
+/* Alerts */
+.alert {
+  padding: 14px 18px;
+  font-size: 13px;
+  margin-top: 16px;
+  border-left: 3px solid;
+}
+
+.alert.info { background: #eff6ff; border-color: #3b82f6; color: #1e3a8a; }
+.alert.success { background: #f0fdf4; border-color: var(--ok); color: #14532d; }
+.alert.warn { background: #fffbeb; border-color: var(--warn); color: #78350f; }
+.alert.err { background: #fef2f2; border-color: var(--err); color: #7f1d1d; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; gap: 32px; }
+  .workflow { grid-template-columns: 1fr 1fr; }
+  .form-grid, .stats-grid, .ai-config.show { grid-template-columns: 1fr; }
+  .audit-item { grid-template-columns: 40px 1fr auto; gap: 12px; }
+  .audit-pct, .audit-status { display: none; }
+  .container { padding: 0 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<header>
+  <div class="brand">
+    <div class="brand-mark"></div>
+    <div class="brand-text">
+      <div class="name">Auditor BIM</div>
+      <div class="sub">CONSAG · Engenharia Digital</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    <div class="live">Motor local · v1.0</div>
+    <div style="margin-top: 4px">7 Auditorias · ISO 19650</div>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>Auditoria de<br>atributos <em>e</em><br>consistência BIM.</h1>
+  <dl class="hero-meta">
+    <div>
+      <dt>Motor</dt>
+      <dd>JavaScript local</dd>
+    </div>
+    <div>
+      <dt>IA opcional</dt>
+      <dd>Claude API</dd>
+    </div>
+    <div>
+      <dt>Entrada</dt>
+      <dd>.xlsx do ACC</dd>
+    </div>
+    <div>
+      <dt>Saída</dt>
+      <dd>Relatório Excel</dd>
+    </div>
+  </dl>
+</section>
+
+<div class="workflow">
+  <div class="step" id="step-1">
+    <div class="step-num">01 / INPUT</div>
+    <div class="step-title">Carregar</div>
+    <div class="step-desc">Upload da base Excel extraída do ACC</div>
+  </div>
+  <div class="step" id="step-2">
+    <div class="step-num">02 / CONFIG</div>
+    <div class="step-title">Configurar</div>
+    <div class="step-desc">Definir opções e modelo de IA (opcional)</div>
+  </div>
+  <div class="step" id="step-3">
+    <div class="step-num">03 / AUDIT</div>
+    <div class="step-title">Auditar</div>
+    <div class="step-desc">7 verificações determinísticas</div>
+  </div>
+  <div class="step" id="step-4">
+    <div class="step-num">04 / EXPORT</div>
+    <div class="step-title">Exportar</div>
+    <div class="step-desc">Download do relatório Excel completo</div>
+  </div>
+</div>
+
+<!-- UPLOAD PANEL -->
+<div class="panel">
+  <div class="panel-header">
+    <div>
+      <div class="panel-title">Base de dados <em>do projeto</em></div>
+      <div class="panel-badge" style="margin-top:10px">.xlsx · Colunas A–Z · 7 atributos-chave</div>
+    </div>
+    <div class="panel-badge">Etapa 1 / 4</div>
+  </div>
+
+  <div class="uploader" id="uploader">
+    <div class="uploader-icon">↑</div>
+    <strong>Arraste o arquivo Excel aqui</strong>
+    <span>ou clique para selecionar · estrutura esperada: AREA, AVANCO, CODMAT, DISCIPLINA, DOCREF, LM, ND, TAG</span>
+    <input type="file" id="file-input" accept=".xlsx,.xls" style="display:none">
+  </div>
+
+  <div class="file-info" id="file-info">
+    <div>
+      <div class="name" id="file-name"></div>
+      <div class="size" id="file-stats"></div>
+    </div>
+    <button class="btn btn-ghost" onclick="resetFile()" style="padding:8px 16px;font-size:10px">Trocar</button>
+  </div>
+</div>
+
+<!-- CONFIG PANEL -->
+<div class="panel" id="config-panel" style="display:none">
+  <div class="panel-header">
+    <div>
+      <div class="panel-title">Configuração <em>da auditoria</em></div>
+      <div class="panel-badge" style="margin-top:10px">Motor determinístico + IA opcional para interpretação</div>
+    </div>
+    <div class="panel-badge">Etapa 2 / 4</div>
+  </div>
+
+  <div class="toggle-row">
+    <div class="toggle" id="ai-toggle" onclick="toggleAI()"></div>
+    <div class="toggle-label">
+      <strong>Ativar análise com IA</strong>
+      <span>A IA gera interpretações técnicas e recomendações narrativas. A auditoria numérica funciona sem ela.</span>
+    </div>
+  </div>
+
+  <div class="ai-config" id="ai-config">
+    <div>
+      <label>Modelo</label>
+      <select id="model-select">
+        <option value="claude-opus-4-5">Claude Opus 4.5 · máxima qualidade</option>
+        <option value="claude-sonnet-4-5" selected>Claude Sonnet 4.5 · equilíbrio</option>
+        <option value="claude-haiku-4-5">Claude Haiku 4.5 · rápido e barato</option>
+      </select>
+      <div class="help">O modelo recebe apenas estatísticas agregadas, não a base completa</div>
+    </div>
+    <div>
+      <label>Chave da API Anthropic</label>
+      <input type="password" id="api-key" placeholder="sk-ant-...">
+      <div class="help">A chave fica só na memória da aba · nada é enviado ao servidor</div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" id="btn-run" onclick="runAudit()" disabled>
+      Executar auditoria →
+    </button>
+  </div>
+
+  <div class="log" id="log"></div>
+</div>
+
+<!-- RESULTS PANEL -->
+<div class="panel results" id="results">
+  <div class="panel-header">
+    <div>
+      <div class="panel-title">Resultados <em>da auditoria</em></div>
+      <div class="panel-badge" style="margin-top:10px" id="audit-meta">—</div>
+    </div>
+    <div class="panel-badge">Etapa 4 / 4</div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat">
+      <div class="stat-label">Linhas auditadas</div>
+      <div class="stat-value" id="stat-total">0</div>
+      <div class="stat-bar"><div class="stat-bar-fill" style="width:100%"></div></div>
+    </div>
+    <div class="stat warn">
+      <div class="stat-label">Inconformidades</div>
+      <div class="stat-value" id="stat-issues">0</div>
+      <div class="stat-bar"><div class="stat-bar-fill" id="bar-issues" style="width:0%"></div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Modelos únicos</div>
+      <div class="stat-value" id="stat-models">0</div>
+      <div class="stat-bar"><div class="stat-bar-fill" style="width:100%"></div></div>
+    </div>
+    <div class="stat danger">
+      <div class="stat-label">Taxa de erro</div>
+      <div class="stat-value" id="stat-rate">0%</div>
+      <div class="stat-bar"><div class="stat-bar-fill" id="bar-rate" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="audit-list" id="audit-list"></div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="downloadReport()" id="btn-download">
+      ↓ Baixar relatório Excel
+    </button>
+    <button class="btn btn-ghost" onclick="location.reload()">
+      Nova auditoria
+    </button>
+  </div>
+</div>
+
+<footer>
+  <div>Auditor BIM · Protótipo CONSAG</div>
+  <div>Motor 100% local · IA opcional via API</div>
+</footer>
+
+</div>
+
+<script>
+// ============================================================
+// ESTADO GLOBAL
+// ============================================================
+const state = {
+  file: null,
+  rows: null,
+  results: null,
+  useAI: false,
+  aiNarratives: null
+};
+
+// ============================================================
+// UPLOAD
+// ============================================================
+const uploader = document.getElementById('uploader');
+const fileInput = document.getElementById('file-input');
+
+uploader.addEventListener('click', () => fileInput.click());
+uploader.addEventListener('dragover', e => { e.preventDefault(); uploader.classList.add('dragover'); });
+uploader.addEventListener('dragleave', () => uploader.classList.remove('dragover'));
+uploader.addEventListener('drop', e => {
+  e.preventDefault();
+  uploader.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+function handleFile(file) {
+  state.file = file;
+  document.getElementById('file-name').textContent = file.name;
+  document.getElementById('file-stats').textContent = `${(file.size/1024).toFixed(0)} KB · carregando...`;
+  document.getElementById('file-info').classList.add('show');
+  uploader.style.display = 'none';
+  setStep(1, 'done');
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+      state.rows = rows;
+      document.getElementById('file-stats').textContent =
+        `${(file.size/1024).toFixed(0)} KB · ${(rows.length-1).toLocaleString('pt-BR')} linhas · pronto`;
+      document.getElementById('config-panel').style.display = 'block';
+      setStep(2, 'active');
+      document.getElementById('btn-run').disabled = false;
+      document.getElementById('config-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch(err) {
+      document.getElementById('file-stats').textContent = 'Erro ao ler arquivo';
+      console.error(err);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function resetFile() {
+  state.file = null;
+  state.rows = null;
+  document.getElementById('file-info').classList.remove('show');
+  uploader.style.display = '';
+  fileInput.value = '';
+  document.getElementById('config-panel').style.display = 'none';
+  setStep(1, 'active');
+}
+
+// ============================================================
+// WORKFLOW STEPS
+// ============================================================
+function setStep(n, status) {
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById(`step-${i}`);
+    el.classList.remove('active', 'done');
+    if (i < n) el.classList.add('done');
+    else if (i === n) el.classList.add(status || 'active');
+  }
+}
+setStep(1, 'active');
+
+// ============================================================
+// AI TOGGLE
+// ============================================================
+function toggleAI() {
+  state.useAI = !state.useAI;
+  document.getElementById('ai-toggle').classList.toggle('on', state.useAI);
+  document.getElementById('ai-config').classList.toggle('show', state.useAI);
+}
+
+// ============================================================
+// LOG
+// ============================================================
+const logEl = document.getElementById('log');
+function log(msg, type = '') {
+  logEl.classList.add('show');
+  const line = document.createElement('div');
+  line.className = 'log-line new ' + type;
+  line.textContent = `[${new Date().toLocaleTimeString('pt-BR')}] ${msg}`;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+  setTimeout(() => line.classList.remove('new'), 200);
+}
+
+// ============================================================
+// HELPERS DE NORMALIZAÇÃO
+// ============================================================
+const norm = v => v === null || v === undefined ? '' : String(v).trim();
+const isEmpty = v => {
+  const s = norm(v);
+  return s === '' || s.toLowerCase() === 'none' || s.toLowerCase() === 'null';
+};
+
+function consolidate(v1, v2) {
+  const s1 = norm(v1), s2 = norm(v2);
+  const e1 = isEmpty(v1), e2 = isEmpty(v2);
+  if (!e1 && !e2) {
+    if (s1.toLowerCase() !== s2.toLowerCase()) return { val: s1, divergent: true };
+    return { val: s1, divergent: false };
+  }
+  if (!e1) return { val: s1, divergent: false };
+  if (!e2) return { val: s2, divergent: false };
+  return { val: '', divergent: false };
+}
+
+function similarity(a, b) {
+  a = a.toLowerCase().trim(); b = b.toLowerCase().trim();
+  if (a === b) return 1;
+  if (!a || !b) return 0;
+  // Jaccard de trigramas - simples e rapido
+  const trigrams = s => {
+    const t = new Set();
+    const p = `  ${s}  `;
+    for (let i = 0; i < p.length - 2; i++) t.add(p.slice(i, i+3));
+    return t;
+  };
+  const ta = trigrams(a), tb = trigrams(b);
+  const inter = [...ta].filter(x => tb.has(x)).length;
+  const union = ta.size + tb.size - inter;
+  return union ? inter / union : 0;
+}
+
+// Coluna indices (0-based). A=0, B=1, E=4, F=5, H=7, I=8, J=9, K=10, M=12,
+// N=13, P=15, Q=16, R=17, S=18, U=20, V=21, W=22, Z=25
+const C = {
+  ID: 0, ARQ: 4,
+  AREA_F: 5, AREA_N: 13,
+  CODMAT_H: 7, CODMAT_P: 15,
+  DISC_I: 8, DISC_Q: 16,
+  DOCREF_J: 9, DOCREF_R: 17,
+  LM_K: 10, LM_S: 18,
+  TAG_M: 12, TAG_U: 20,
+  DESC_V: 21, DESC_W: 22, DESC_Z: 25
+};
+
+function getDesc(row) {
+  for (const k of ['DESC_V', 'DESC_W', 'DESC_Z']) {
+    if (!isEmpty(row[C[k]])) return norm(row[C[k]]);
+  }
+  return '';
+}
+
+// ============================================================
+// EXECUTAR AUDITORIA
+// ============================================================
+async function runAudit() {
+  if (!state.rows) return;
+  if (state.useAI) {
+    const key = document.getElementById('api-key').value.trim();
+    if (!key) { alert('Cole a chave da API ou desative a IA.'); return; }
+  }
+
+  setStep(3, 'active');
+  document.getElementById('btn-run').disabled = true;
+  document.getElementById('btn-run').innerHTML = '<span class="spin"></span> Executando...';
+  logEl.innerHTML = '';
+
+  await sleep(50);
+  log('Iniciando motor de auditoria local', 'ok');
+  log(`Linhas a processar: ${(state.rows.length-1).toLocaleString('pt-BR')}`);
+
+  const data = state.rows.slice(1);
+  await sleep(50);
+
+  const results = {
+    total: data.length,
+    models: new Set(data.map(r => norm(r[C.ARQ])).filter(Boolean)).size,
+    audits: {}
+  };
+
+  // AUDIT 1 - AREA
+  log('Auditoria 1/7 · AREA (F e N)');
+  await sleep(30);
+  results.audits.a1 = auditArea(data);
+  log(`  → ${results.audits.a1.issues.length} inconformidades`);
+
+  // AUDIT 2 - CODMAT
+  log('Auditoria 2/7 · CODMAT (H e P) e descrições');
+  await sleep(30);
+  results.audits.a2 = auditCodmat(data);
+  log(`  → ${results.audits.a2.totalIssues} inconformidades totais`);
+
+  // AUDIT 3 - DISCIPLINA
+  log('Auditoria 3/7 · DISCIPLINA (I e Q)');
+  await sleep(30);
+  results.audits.a3 = auditDisc(data);
+  log(`  → ${results.audits.a3.issues.length} inconformidades`);
+
+  // AUDIT 4 - DOCREF
+  log('Auditoria 4/7 · DOCREF (J e R)');
+  await sleep(30);
+  results.audits.a4 = auditDocref(data);
+  log(`  → ${results.audits.a4.issues.length} inconformidades`);
+
+  // AUDIT 5 - LM
+  log('Auditoria 5/7 · LM (K e S)');
+  await sleep(30);
+  results.audits.a5 = auditLM(data);
+  log(`  → ${results.audits.a5.issues.length} inconformidades`);
+
+  // AUDIT 6 - TAG
+  log('Auditoria 6/7 · TAG (M e U) + duplicidades');
+  await sleep(30);
+  results.audits.a6 = auditTag(data);
+  log(`  → ${results.audits.a6.issues.length} inconformes + ${results.audits.a6.duplicates.length} duplicadas`);
+
+  // AUDIT 7 - DESC sem CODMAT
+  log('Auditoria 7/7 · DESCRIÇÃO sem CODMAT');
+  await sleep(30);
+  results.audits.a7 = auditDescSemCod(data);
+  log(`  → ${results.audits.a7.issues.length} itens sem CODMAT`);
+
+  state.results = results;
+  log('Motor determinístico concluído', 'ok');
+
+  // IA
+  if (state.useAI) {
+    log('Chamando IA para narrativa...', '');
+    try {
+      state.aiNarratives = await callAI(results);
+      log('IA respondeu com sucesso', 'ok');
+    } catch(err) {
+      log(`Erro IA: ${err.message} · seguindo sem narrativa`, 'err');
+      state.aiNarratives = null;
+    }
+  }
+
+  setStep(4, 'active');
+  renderResults();
+  document.getElementById('results').classList.add('show');
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('btn-run').innerHTML = '✓ Concluído';
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ============================================================
+// AUDITORIA 1 - AREA
+// ============================================================
+function auditArea(data) {
+  const VALID = new Set(['138', '230', '500']);
+  const issues = [];
+  const byModel = {}, byType = {};
+
+  data.forEach((row, idx) => {
+    const f = row[C.AREA_F], n = row[C.AREA_N];
+    const { val, divergent } = consolidate(f, n);
+    const problems = [];
+    if (isEmpty(val)) problems.push('VAZIO');
+    else if (val === '-') problems.push('HIFEN');
+    else if (!VALID.has(val)) problems.push('VALOR_INVALIDO');
+    if (divergent) problems.push('F_N_DIVERGENTES');
+
+    if (problems.length) {
+      const arq = norm(row[C.ARQ]);
+      const issue = {
+        linha: idx + 2,
+        id: norm(row[C.ID]),
+        arquivo: arq,
+        area_f: norm(f),
+        area_n: norm(n),
+        consolidado: val,
+        problemas: problems.join(';'),
+        regra: 'AREA ∈ {138, 230, 500}',
+        acao: problems.includes('VAZIO') ? 'Preencher AREA em F ou N' :
+              problems.includes('VALOR_INVALIDO') ? 'Corrigir para 138, 230 ou 500' :
+              problems.includes('F_N_DIVERGENTES') ? 'Padronizar valor entre F e N' :
+              'Substituir hífen por valor válido'
+      };
+      issues.push(issue);
+      byModel[arq] = (byModel[arq]||0) + 1;
+      problems.forEach(p => byType[p] = (byType[p]||0) + 1);
+    }
+  });
+  return { issues, byModel, byType };
+}
+
+// ============================================================
+// AUDITORIA 2 - CODMAT
+// ============================================================
+function validaPrefixoCodmat(codmat, arquivo) {
+  if (!codmat) return false;
+  if (codmat[0].toUpperCase() === 'I') return true;
+  if (arquivo.length >= 5) {
+    const esperado = arquivo.substring(2, 5).toUpperCase();
+    if (codmat.substring(0, 3).toUpperCase() === esperado) return true;
+  }
+  return false;
+}
+
+function auditCodmat(data) {
+  const codmatMap = {};
+  const prefixoInvalidos = [];
+  const semDesc = [];
+  const divergentes = [];
+  const descDivergentes = [];
+
+  data.forEach((row, idx) => {
+    const h = row[C.CODMAT_H], p = row[C.CODMAT_P];
+    const { val, divergent } = consolidate(h, p);
+    const arq = norm(row[C.ARQ]);
+    const desc = getDesc(row);
+    const linha = idx + 2;
+    const id = norm(row[C.ID]);
+
+    if (divergent) {
+      divergentes.push({ linha, id, arquivo: arq, h: norm(h), p: norm(p),
+        problemas: 'H_P_DIVERGENTES',
+        regra: 'H e P devem conter o mesmo CODMAT',
+        acao: 'Padronizar CODMAT entre H e P' });
+    }
+
+    if (val) {
+      if (!codmatMap[val]) codmatMap[val] = [];
+      codmatMap[val].push({ linha, id, arquivo: arq, desc });
+
+      if (!validaPrefixoCodmat(val, arq)) {
+        const esperado = arq.length >= 5 ? arq.substring(2, 5) : '';
+        prefixoInvalidos.push({
+          linha, id, arquivo: arq, codmat: val,
+          prefixo_esperado: `I... ou ${esperado}...`,
+          problemas: 'PREFIXO_INVALIDO',
+          regra: 'CODMAT deve iniciar com "I" ou com chars 3–5 do nome do arquivo',
+          acao: `Verificar se CODMAT corresponde ao arquivo ${arq.substring(0,10)}...`
+        });
+      }
+
+      if (!desc) {
+        semDesc.push({
+          linha, id, arquivo: arq, codmat: val,
+          problemas: 'SEM_DESCRICAO',
+          regra: 'CODMAT deve ter descrição em V, W ou Z',
+          acao: 'Preencher descrição do item'
+        });
+      }
+    }
+  });
+
+  // Descricoes divergentes por CODMAT
+  Object.entries(codmatMap).forEach(([codmat, items]) => {
+    const descs = items.map(i => i.desc).filter(Boolean);
+    const unicas = [...new Set(descs)];
+    if (unicas.length > 1) {
+      const cnt = {};
+      descs.forEach(d => cnt[d] = (cnt[d]||0) + 1);
+      const predom = Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0];
+      const sims = unicas.filter(d => d !== predom).map(d => similarity(predom, d));
+      const minSim = sims.length ? Math.min(...sims) : 1;
+      descDivergentes.push({
+        codmat, n_descricoes: unicas.length,
+        ocorrencias: items.length,
+        predominante: predom,
+        descricoes: unicas,
+        similaridade_min: minSim,
+        modelos: [...new Set(items.map(i => i.arquivo))],
+        ids: items.map(i => i.id).slice(0, 20)
+      });
+    }
+  });
+
+  const totalIssues = prefixoInvalidos.length + semDesc.length + divergentes.length + descDivergentes.length;
+  return {
+    prefixoInvalidos, semDesc, divergentes, descDivergentes,
+    totalCodmats: Object.keys(codmatMap).length,
+    totalIssues
+  };
+}
+
+// ============================================================
+// AUDITORIA 3 - DISCIPLINA
+// ============================================================
+function auditDisc(data) {
+  const issues = [];
+  data.forEach((row, idx) => {
+    const i = row[C.DISC_I], q = row[C.DISC_Q];
+    const { val, divergent } = consolidate(i, q);
+    const arq = norm(row[C.ARQ]);
+    const esperado = arq.length >= 12 ? arq.substring(9, 12).toUpperCase() : '';
+    const problems = [];
+    if (isEmpty(val)) problems.push('VAZIO');
+    else if (val.length !== 3) problems.push('TAMANHO_INVALIDO');
+    else if (esperado && val.toUpperCase() !== esperado) problems.push('DIVERGENTE_ESPERADO');
+    if (divergent) problems.push('I_Q_DIVERGENTES');
+
+    if (problems.length) {
+      issues.push({
+        linha: idx + 2,
+        id: norm(row[C.ID]),
+        arquivo: arq,
+        disc_i: norm(i),
+        disc_q: norm(q),
+        consolidado: val,
+        esperado,
+        problemas: problems.join(';'),
+        regra: 'DISCIPLINA = chars 10–12 do nome do arquivo (3 caracteres)',
+        acao: esperado ? `Ajustar DISCIPLINA para "${esperado}"` : 'Verificar padrão do arquivo'
+      });
+    }
+  });
+  return { issues };
+}
+
+// ============================================================
+// AUDITORIAS 4 e 5 - DOCREF e LM (mesma lógica)
+// ============================================================
+function auditPrefixDoc(data, col1, col2, nome) {
+  const issues = [];
+  data.forEach((row, idx) => {
+    const v1 = row[col1], v2 = row[col2];
+    const { val, divergent } = consolidate(v1, v2);
+    const arq = norm(row[C.ARQ]);
+    const prefixo = arq.length >= 5 ? arq.substring(0, 5).toUpperCase() : '';
+    const problems = [];
+    if (isEmpty(val)) problems.push('VAZIO');
+    else if (val === '-') { /* ok */ }
+    else if (prefixo && !val.toUpperCase().startsWith(prefixo)) problems.push('PREFIXO_INVALIDO');
+    if (divergent) problems.push('DIVERGENTES');
+
+    if (problems.length) {
+      issues.push({
+        linha: idx + 2,
+        id: norm(row[C.ID]),
+        arquivo: arq,
+        col1_val: norm(v1),
+        col2_val: norm(v2),
+        consolidado: val,
+        prefixo_esperado: prefixo,
+        problemas: problems.join(';'),
+        regra: `${nome} = "-" ou iniciar com ${prefixo || 'prefixo do arquivo'}`,
+        acao: problems.includes('VAZIO') ? `Preencher ${nome}` :
+              problems.includes('PREFIXO_INVALIDO') ? `Ajustar prefixo para ${prefixo}` : 'Padronizar entre colunas'
+      });
+    }
+  });
+  return { issues };
+}
+
+function auditDocref(data) { return auditPrefixDoc(data, C.DOCREF_J, C.DOCREF_R, 'DOCREF'); }
+function auditLM(data) { return auditPrefixDoc(data, C.LM_K, C.LM_S, 'LM'); }
+
+// ============================================================
+// AUDITORIA 6 - TAG
+// ============================================================
+function auditTag(data) {
+  const issues = [];
+  const tagMap = {};
+
+  data.forEach((row, idx) => {
+    const m = row[C.TAG_M], u = row[C.TAG_U];
+    const { val, divergent } = consolidate(m, u);
+    const arq = norm(row[C.ARQ]).toUpperCase();
+    const excecao = arq.includes('EXS') || arq.includes('LTR');
+    const problems = [];
+    if (isEmpty(val)) {
+      if (!excecao) problems.push('VAZIO');
+    } else if (val === '-') {
+      if (!excecao) problems.push('HIFEN');
+    } else {
+      if (!tagMap[val]) tagMap[val] = [];
+      tagMap[val].push({ linha: idx + 2, id: norm(row[C.ID]), arquivo: arq });
+    }
+    if (divergent) problems.push('M_U_DIVERGENTES');
+
+    if (problems.length) {
+      issues.push({
+        linha: idx + 2,
+        id: norm(row[C.ID]),
+        arquivo: arq,
+        tag_m: norm(m),
+        tag_u: norm(u),
+        consolidado: val,
+        problemas: problems.join(';'),
+        regra: 'TAG obrigatório (exceto arquivos EXS/LTR)',
+        acao: 'Preencher TAG único'
+      });
+    }
+  });
+
+  const duplicates = [];
+  Object.entries(tagMap).forEach(([tag, items]) => {
+    if (items.length > 1) {
+      duplicates.push({
+        tag, ocorrencias: items.length,
+        linhas: items.map(i => i.linha).slice(0, 20).join(', '),
+        ids: items.map(i => i.id).slice(0, 20).join(', '),
+        modelos: [...new Set(items.map(i => i.arquivo))].join(', ')
+      });
+    }
+  });
+
+  return { issues, duplicates };
+}
+
+// ============================================================
+// AUDITORIA 7 - DESC sem CODMAT
+// ============================================================
+function auditDescSemCod(data) {
+  const descMap = {};
+  data.forEach((row, idx) => {
+    const desc = getDesc(row);
+    if (!desc) return;
+    const { val } = consolidate(row[C.CODMAT_H], row[C.CODMAT_P]);
+    const key = desc.toLowerCase().trim();
+    if (!descMap[key]) descMap[key] = { com: [], sem: [], desc };
+    const entry = { linha: idx + 2, id: norm(row[C.ID]), arquivo: norm(row[C.ARQ]), codmat: val };
+    if (val) descMap[key].com.push(entry); else descMap[key].sem.push(entry);
+  });
+
+  const issues = [];
+  Object.values(descMap).forEach(d => {
+    if (d.com.length && d.sem.length) {
+      const cnt = {};
+      d.com.forEach(x => cnt[x.codmat] = (cnt[x.codmat]||0) + 1);
+      const predom = Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0];
+      d.sem.forEach(item => {
+        issues.push({
+          linha: item.linha, id: item.id, arquivo: item.arquivo,
+          descricao: d.desc,
+          codmat_sugerido: predom,
+          n_com_codmat: d.com.length,
+          problemas: 'DESC_SEM_CODMAT',
+          regra: 'Descrições idênticas devem ter mesmo CODMAT',
+          acao: `Atribuir CODMAT ${predom}`
+        });
+      });
+    }
+  });
+  return { issues };
+}
+
+// ============================================================
+// IA (CLAUDE API)
+// ============================================================
+async function callAI(results) {
+  const key = document.getElementById('api-key').value.trim();
+  const model = document.getElementById('model-select').value;
+
+  const summary = {
+    total_linhas: results.total,
+    modelos_unicos: results.models,
+    audit1_AREA: {
+      inconformidades: results.audits.a1.issues.length,
+      tipos: results.audits.a1.byType
+    },
+    audit2_CODMAT: {
+      prefixo_invalidos: results.audits.a2.prefixoInvalidos.length,
+      sem_descricao: results.audits.a2.semDesc.length,
+      descricoes_divergentes: results.audits.a2.descDivergentes.length,
+      divergentes_H_P: results.audits.a2.divergentes.length,
+      total_codmats: results.audits.a2.totalCodmats,
+      top_divergentes: results.audits.a2.descDivergentes.slice(0, 5).map(x => ({
+        codmat: x.codmat, n_descricoes: x.n_descricoes, similaridade_min: x.similaridade_min
+      }))
+    },
+    audit3_DISCIPLINA: { inconformidades: results.audits.a3.issues.length },
+    audit4_DOCREF: { inconformidades: results.audits.a4.issues.length },
+    audit5_LM: { inconformidades: results.audits.a5.issues.length },
+    audit6_TAG: {
+      inconformidades: results.audits.a6.issues.length,
+      tags_duplicadas: results.audits.a6.duplicates.length
+    },
+    audit7_DESCRICAO: { itens_sem_codmat: results.audits.a7.issues.length }
+  };
+
+  const prompt = `Você é um especialista em auditoria BIM. Recebeu os resultados agregados de uma auditoria automática de uma base de dados de subestação (exportada do Autodesk Construction Cloud).
+
+Resultados:
+${JSON.stringify(summary, null, 2)}
+
+Gere um JSON com esta estrutura EXATA (responda APENAS com o JSON, sem markdown):
+{
+  "resumo_executivo": "parágrafo de 4-6 linhas descrevendo o estado geral da base",
+  "pontos_atencao": ["ponto 1", "ponto 2", "ponto 3", "ponto 4", "ponto 5"],
+  "recomendacoes": ["recomendação 1", "recomendação 2", "recomendação 3", "recomendação 4"],
+  "interpretacoes": {
+    "a1": "2-3 linhas sobre inconformidades de AREA",
+    "a2": "2-3 linhas sobre CODMAT e descrições",
+    "a3": "2-3 linhas sobre DISCIPLINA",
+    "a4": "2-3 linhas sobre DOCREF",
+    "a5": "2-3 linhas sobre LM",
+    "a6": "2-3 linhas sobre TAG e duplicidades",
+    "a7": "2-3 linhas sobre descrições órfãs de CODMAT"
+  },
+  "criticidade": {
+    "a1": "BAIXA|MEDIA|ALTA|CRITICA",
+    "a2": "BAIXA|MEDIA|ALTA|CRITICA",
+    "a3": "BAIXA|MEDIA|ALTA|CRITICA",
+    "a4": "BAIXA|MEDIA|ALTA|CRITICA",
+    "a5": "BAIXA|MEDIA|ALTA|CRITICA",
+    "a6": "BAIXA|MEDIA|ALTA|CRITICA",
+    "a7": "BAIXA|MEDIA|ALTA|CRITICA"
+  }
+}`;
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: 2000,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+
+  if (!response.ok) {
+    const err = await response.text();
+    throw new Error(`API ${response.status}: ${err.substring(0, 200)}`);
+  }
+
+  const data = await response.json();
+  const text = data.content.map(b => b.text || '').join('').trim();
+  const clean = text.replace(/```json|```/g, '').trim();
+  return JSON.parse(clean);
+}
+
+// ============================================================
+// RENDER RESULTS
+// ============================================================
+function renderResults() {
+  const r = state.results;
+  const a = r.audits;
+
+  const totalIssues = a.a1.issues.length + a.a2.totalIssues + a.a3.issues.length +
+                      a.a4.issues.length + a.a5.issues.length +
+                      a.a6.issues.length + a.a6.duplicates.length + a.a7.issues.length;
+  const rate = 100 * totalIssues / (r.total * 7);
+
+  document.getElementById('audit-meta').textContent =
+    `${state.file.name} · ${r.total.toLocaleString('pt-BR')} linhas · ${r.models} modelos`;
+  document.getElementById('stat-total').textContent = r.total.toLocaleString('pt-BR');
+  document.getElementById('stat-issues').textContent = totalIssues.toLocaleString('pt-BR');
+  document.getElementById('stat-models').textContent = r.models;
+  document.getElementById('stat-rate').textContent = rate.toFixed(1) + '%';
+  document.getElementById('bar-issues').style.width = Math.min(100, (totalIssues/r.total*100)) + '%';
+  document.getElementById('bar-rate').style.width = Math.min(100, rate * 2) + '%';
+
+  const audits = [
+    { num: '01', name: 'AREA', sub: 'Valores 138 · 230 · 500', count: a.a1.issues.length, pct: 100*a.a1.issues.length/r.total },
+    { num: '02', name: 'CODMAT', sub: 'Códigos e descrições', count: a.a2.totalIssues, pct: 100*a.a2.totalIssues/r.total },
+    { num: '03', name: 'DISCIPLINA', sub: '3 chars · match com arquivo', count: a.a3.issues.length, pct: 100*a.a3.issues.length/r.total },
+    { num: '04', name: 'DOCREF', sub: 'Prefixo do arquivo', count: a.a4.issues.length, pct: 100*a.a4.issues.length/r.total },
+    { num: '05', name: 'LM', sub: 'Prefixo do arquivo', count: a.a5.issues.length, pct: 100*a.a5.issues.length/r.total },
+    { num: '06', name: 'TAG', sub: `${a.a6.duplicates.length} duplicadas`, count: a.a6.issues.length, pct: 100*a.a6.issues.length/r.total },
+    { num: '07', name: 'DESCRIÇÃO', sub: 'Órfãs de CODMAT', count: a.a7.issues.length, pct: 100*a.a7.issues.length/r.total }
+  ];
+
+  const list = document.getElementById('audit-list');
+  list.innerHTML = audits.map(au => {
+    const cls = au.pct > 10 ? 'crit' : au.pct > 2 ? 'high' : 'low';
+    const status = au.count === 0 ? '✓ Conforme' : au.pct > 10 ? '⚠ Crítico' : au.pct > 2 ? '▲ Atenção' : '· Baixo';
+    return `
+      <div class="audit-item">
+        <div class="audit-num">${au.num}</div>
+        <div>
+          <div class="audit-name">${au.name}</div>
+          <div class="audit-subtitle">${au.sub}</div>
+        </div>
+        <div class="audit-count">${au.count.toLocaleString('pt-BR')}</div>
+        <div class="audit-pct ${cls}">${au.pct.toFixed(1)}%</div>
+        <div class="audit-status">${status}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ============================================================
+// GERAR EXCEL FINAL
+// ============================================================
+async function downloadReport() {
+  const btn = document.getElementById('btn-download');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Gerando Excel...';
+
+  try {
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'Auditor BIM · CONSAG';
+    wb.created = new Date();
+
+    const navy = 'FF0A1E3A', orange = 'FFFF6A13',
+          cream = 'FFF5F0E8', red = 'FFB91C1C',
+          yellow = 'FFB45309', green = 'FF15803D',
+          lightRed = 'FFFEE2E2', lightYellow = 'FFFEF3C7', lightGreen = 'FFDCFCE7';
+
+    const headerStyle = {
+      font: { bold: true, color: { argb: 'FFFFFFFF' }, size: 11, name: 'Calibri' },
+      fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: navy } },
+      alignment: { vertical: 'middle', horizontal: 'left', wrapText: true },
+      border: { bottom: { style: 'medium', color: { argb: orange } } }
+    };
+
+    const titleStyle = {
+      font: { bold: true, size: 16, color: { argb: navy }, name: 'Calibri' },
+      alignment: { vertical: 'middle', horizontal: 'left' }
+    };
+
+    // ==================== RESUMO EXECUTIVO ====================
+    const rs = wb.addWorksheet('RESUMO EXECUTIVO', { views: [{ state: 'frozen', ySplit: 1 }] });
+    const r = state.results, a = r.audits;
+    const nar = state.aiNarratives;
+
+    rs.columns = [
+      { width: 32 }, { width: 20 }, { width: 18 }, { width: 18 }, { width: 40 }
+    ];
+
+    let row = 1;
+    rs.getCell(`A${row}`).value = 'AUDITORIA BIM · RESUMO EXECUTIVO';
+    rs.getCell(`A${row}`).style = titleStyle;
+    rs.mergeCells(`A${row}:E${row}`);
+    rs.getRow(row).height = 32;
+    row += 2;
+
+    rs.getCell(`A${row}`).value = 'Base auditada';
+    rs.getCell(`B${row}`).value = state.file.name;
+    rs.getCell(`A${row}`).font = { bold: true, color: { argb: navy } };
+    row++;
+    rs.getCell(`A${row}`).value = 'Data da auditoria';
+    rs.getCell(`B${row}`).value = new Date().toLocaleString('pt-BR');
+    rs.getCell(`A${row}`).font = { bold: true, color: { argb: navy } };
+    row++;
+    rs.getCell(`A${row}`).value = 'Total de registros';
+    rs.getCell(`B${row}`).value = r.total;
+    rs.getCell(`A${row}`).font = { bold: true, color: { argb: navy } };
+    row++;
+    rs.getCell(`A${row}`).value = 'Modelos/arquivos únicos';
+    rs.getCell(`B${row}`).value = r.models;
+    rs.getCell(`A${row}`).font = { bold: true, color: { argb: navy } };
+    row += 2;
+
+    // TABELA RESUMO
+    rs.getCell(`A${row}`).value = 'Auditoria';
+    rs.getCell(`B${row}`).value = 'Inconformidades';
+    rs.getCell(`C${row}`).value = '% da base';
+    rs.getCell(`D${row}`).value = 'Criticidade';
+    rs.getCell(`E${row}`).value = 'Observação principal';
+    ['A','B','C','D','E'].forEach(c => rs.getCell(`${c}${row}`).style = headerStyle);
+    rs.getRow(row).height = 24;
+    row++;
+
+    const auditLines = [
+      { key: 'a1', name: 'AUDITORIA 1 · AREA', count: a.a1.issues.length },
+      { key: 'a2', name: 'AUDITORIA 2 · CODMAT', count: a.a2.totalIssues },
+      { key: 'a3', name: 'AUDITORIA 3 · DISCIPLINA', count: a.a3.issues.length },
+      { key: 'a4', name: 'AUDITORIA 4 · DOCREF', count: a.a4.issues.length },
+      { key: 'a5', name: 'AUDITORIA 5 · LM', count: a.a5.issues.length },
+      { key: 'a6', name: 'AUDITORIA 6 · TAG', count: a.a6.issues.length + a.a6.duplicates.length },
+      { key: 'a7', name: 'AUDITORIA 7 · DESCRIÇÃO', count: a.a7.issues.length }
+    ];
+
+    auditLines.forEach(al => {
+      const pct = 100 * al.count / r.total;
+      const crit = nar?.criticidade?.[al.key] || (pct > 10 ? 'CRITICA' : pct > 2 ? 'ALTA' : pct > 0.5 ? 'MEDIA' : 'BAIXA');
+      const obs = nar?.interpretacoes?.[al.key] || (al.count === 0 ? 'Sem inconformidades' : `${al.count} registros requerem atenção`);
+
+      rs.getCell(`A${row}`).value = al.name;
+      rs.getCell(`B${row}`).value = al.count;
+      rs.getCell(`C${row}`).value = pct / 100;
+      rs.getCell(`C${row}`).numFmt = '0.00%';
+      rs.getCell(`D${row}`).value = crit;
+      rs.getCell(`E${row}`).value = obs;
+      rs.getCell(`E${row}`).alignment = { wrapText: true, vertical: 'top' };
+
+      const color = crit === 'CRITICA' ? lightRed : crit === 'ALTA' ? lightYellow : crit === 'BAIXA' ? lightGreen : 'FFFFFFFF';
+      ['A','B','C','D','E'].forEach(c => {
+        rs.getCell(`${c}${row}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: color } };
+        rs.getCell(`${c}${row}`).border = { bottom: { style: 'thin', color: { argb: 'FFE4DCCF' } } };
+      });
+      rs.getRow(row).height = 40;
+      row++;
+    });
+    row += 2;
+
+    // NARRATIVA IA (se houver)
+    if (nar) {
+      rs.getCell(`A${row}`).value = 'ANÁLISE TÉCNICA (gerada por IA)';
+      rs.getCell(`A${row}`).style = { ...titleStyle, font: { ...titleStyle.font, size: 13 } };
+      rs.mergeCells(`A${row}:E${row}`);
+      row += 2;
+      rs.getCell(`A${row}`).value = nar.resumo_executivo;
+      rs.getCell(`A${row}`).alignment = { wrapText: true, vertical: 'top' };
+      rs.mergeCells(`A${row}:E${row}`);
+      rs.getRow(row).height = 100;
+      row += 2;
+
+      rs.getCell(`A${row}`).value = 'Principais pontos de atenção';
+      rs.getCell(`A${row}`).font = { bold: true, color: { argb: orange }, size: 12 };
+      row++;
+      (nar.pontos_atencao || []).forEach(p => {
+        rs.getCell(`A${row}`).value = '▸  ' + p;
+        rs.mergeCells(`A${row}:E${row}`);
+        rs.getCell(`A${row}`).alignment = { wrapText: true };
+        row++;
+      });
+      row++;
+
+      rs.getCell(`A${row}`).value = 'Recomendações';
+      rs.getCell(`A${row}`).font = { bold: true, color: { argb: orange }, size: 12 };
+      row++;
+      (nar.recomendacoes || []).forEach(p => {
+        rs.getCell(`A${row}`).value = '▸  ' + p;
+        rs.mergeCells(`A${row}:E${row}`);
+        rs.getCell(`A${row}`).alignment = { wrapText: true };
+        row++;
+      });
+      row += 2;
+    }
+
+    // LEGENDA
+    rs.getCell(`A${row}`).value = 'LEGENDA DE CORES';
+    rs.getCell(`A${row}`).font = { bold: true, color: { argb: navy } };
+    row++;
+    [
+      { color: lightRed, label: '  Crítico · exige ação imediata' },
+      { color: lightYellow, label: '  Alerta · atenção necessária' },
+      { color: lightGreen, label: '  Conforme ou baixa criticidade' },
+      { color: cream, label: '  Campo de apoio / contexto' }
+    ].forEach(l => {
+      rs.getCell(`A${row}`).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: l.color } };
+      rs.getCell(`A${row}`).value = l.label;
+      row++;
+    });
+
+    // ==================== HELPER PARA ABAS DE AUDITORIA ====================
+    function addSheet(name, objective, rule, total, issues, columns, extra = []) {
+      const ws = wb.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 8 }] });
+      ws.columns = columns.map(c => ({ width: c.width || 18 }));
+
+      // Cabecalho contextual
+      ws.getCell('A1').value = `${name}`;
+      ws.getCell('A1').style = titleStyle;
+      ws.mergeCells('A1:F1');
+      ws.getCell('A2').value = 'Objetivo: ' + objective;
+      ws.getCell('A2').alignment = { wrapText: true };
+      ws.mergeCells(`A2:${String.fromCharCode(65 + columns.length - 1)}2`);
+      ws.getCell('A3').value = 'Regra: ' + rule;
+      ws.getCell('A3').alignment = { wrapText: true };
+      ws.getCell('A3').font = { italic: true, color: { argb: '666666' } };
+      ws.mergeCells(`A3:${String.fromCharCode(65 + columns.length - 1)}3`);
+
+      ws.getCell('A4').value = 'Total auditado:';
+      ws.getCell('B4').value = total;
+      ws.getCell('A5').value = 'Inconformidades:';
+      ws.getCell('B5').value = issues.length;
+      ws.getCell('A6').value = 'Percentual:';
+      ws.getCell('B6').value = total ? issues.length / total : 0;
+      ws.getCell('B6').numFmt = '0.00%';
+      ['A4','A5','A6'].forEach(c => ws.getCell(c).font = { bold: true, color: { argb: navy } });
+
+      // Cabecalho da tabela na linha 8
+      columns.forEach((c, i) => {
+        const cell = ws.getCell(8, i + 1);
+        cell.value = c.header;
+        cell.style = headerStyle;
+      });
+      ws.getRow(8).height = 22;
+
+      // Dados
+      issues.forEach((item, rIdx) => {
+        columns.forEach((c, i) => {
+          const cell = ws.getCell(9 + rIdx, i + 1);
+          cell.value = item[c.key] !== undefined ? item[c.key] : '';
+          cell.alignment = { vertical: 'top', wrapText: true };
+          cell.border = { bottom: { style: 'thin', color: { argb: 'FFE4DCCF' } } };
+          if (c.key === 'problemas' && item[c.key]) {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: lightRed } };
+            cell.font = { color: { argb: red }, bold: true };
+          }
+        });
+      });
+
+      // Filtro
+      if (issues.length > 0) {
+        ws.autoFilter = {
+          from: { row: 8, column: 1 },
+          to: { row: 8, column: columns.length }
+        };
+      }
+
+      // Extras (ex: duplicidades, ranking)
+      let extraRow = 9 + issues.length + 3;
+      extra.forEach(ex => {
+        ws.getCell(`A${extraRow}`).value = ex.title;
+        ws.getCell(`A${extraRow}`).font = { bold: true, size: 12, color: { argb: orange } };
+        extraRow++;
+        if (ex.rows && ex.rows.length) {
+          ex.cols.forEach((c, i) => {
+            const cell = ws.getCell(extraRow, i + 1);
+            cell.value = c.header;
+            cell.style = headerStyle;
+          });
+          extraRow++;
+          ex.rows.forEach(r => {
+            ex.cols.forEach((c, i) => {
+              const cell = ws.getCell(extraRow, i + 1);
+              cell.value = r[c.key] !== undefined ? r[c.key] : '';
+              cell.alignment = { vertical: 'top', wrapText: true };
+              cell.border = { bottom: { style: 'thin', color: { argb: 'FFE4DCCF' } } };
+            });
+            extraRow++;
+          });
+          extraRow += 2;
+        }
+      });
+
+      return ws;
+    }
+
+    // ==================== AUDITORIA 1 - AREA ====================
+    addSheet('AUDITORIA 1 - AREA', 'Verificar preenchimento do campo AREA nas colunas F e N',
+      'AREA deve conter 138, 230 ou 500. Não pode estar vazio ou com hífen', r.total, a.a1.issues,
+      [
+        { header: 'Linha', key: 'linha', width: 8 },
+        { header: 'ID', key: 'id', width: 14 },
+        { header: 'Arquivo/Modelo', key: 'arquivo', width: 38 },
+        { header: 'AREA em F', key: 'area_f', width: 12 },
+        { header: 'AREA em N', key: 'area_n', width: 12 },
+        { header: 'Consolidado', key: 'consolidado', width: 14 },
+        { header: 'Tipo de inconformidade', key: 'problemas', width: 26 },
+        { header: 'Regra esperada', key: 'regra', width: 26 },
+        { header: 'Ação recomendada', key: 'acao', width: 32 }
+      ]
+    );
+
+    // ==================== AUDITORIA 2 - CODMAT ====================
+    const a2all = [
+      ...a.a2.prefixoInvalidos,
+      ...a.a2.semDesc,
+      ...a.a2.divergentes
+    ];
+    const a2extras = [];
+    if (a.a2.descDivergentes.length) {
+      a2extras.push({
+        title: 'CODMATs com múltiplas descrições divergentes',
+        rows: a.a2.descDivergentes.map(x => ({
+          codmat: x.codmat,
+          n_descricoes: x.n_descricoes,
+          ocorrencias: x.ocorrencias,
+          predominante: x.predominante,
+          descricoes: x.descricoes.slice(0, 3).join(' | '),
+          similaridade: x.similaridade_min.toFixed(2),
+          modelos: x.modelos.join(', ')
+        })),
+        cols: [
+          { header: 'CODMAT', key: 'codmat', width: 18 },
+          { header: 'N. de descrições', key: 'n_descricoes', width: 12 },
+          { header: 'Ocorrências', key: 'ocorrencias', width: 12 },
+          { header: 'Descrição predominante', key: 'predominante', width: 40 },
+          { header: 'Outras descrições', key: 'descricoes', width: 50 },
+          { header: 'Similaridade mín.', key: 'similaridade', width: 14 },
+          { header: 'Modelos', key: 'modelos', width: 30 }
+        ]
+      });
+    }
+    addSheet('AUDITORIA 2 - CODMAT',
+      'Validar consistência entre CODMAT (H e P) e descrições (V, W, Z)',
+      'CODMAT deve iniciar com "I" ou com chars 3–5 do arquivo. Descrições devem ser consistentes.',
+      r.total, a2all,
+      [
+        { header: 'Linha', key: 'linha', width: 8 },
+        { header: 'ID', key: 'id', width: 14 },
+        { header: 'Arquivo/Modelo', key: 'arquivo', width: 38 },
+        { header: 'CODMAT', key: 'codmat', width: 18 },
+        { header: 'Prefixo esperado', key: 'prefixo_esperado', width: 18 },
+        { header: 'Tipo de inconformidade', key: 'problemas', width: 24 },
+        { header: 'Regra esperada', key: 'regra', width: 32 },
+        { header: 'Ação recomendada', key: 'acao', width: 32 }
+      ],
+      a2extras
+    );
+
+    // ==================== AUDITORIA 3 - DISCIPLINA ====================
+    addSheet('AUDITORIA 3 - DISCIPLINA',
+      'Validar atributo DISCIPLINA nas colunas I e Q',
+      'Deve ter 3 caracteres iguais aos chars 10–12 do nome do arquivo',
+      r.total, a.a3.issues,
+      [
+        { header: 'Linha', key: 'linha', width: 8 },
+        { header: 'ID', key: 'id', width: 14 },
+        { header: 'Arquivo/Modelo', key: 'arquivo', width: 38 },
+        { header: 'DISC em I', key: 'disc_i', width: 12 },
+        { header: 'DISC em Q', key: 'disc_q', width: 12 },
+        { header: 'Consolidado', key: 'consolidado', width: 14 },
+        { header: 'Esperado (chars 10-12)', key: 'esperado', width: 16 },
+        { header: 'Tipo de inconformidade', key: 'problemas', width: 26 },
+        { header: 'Regra', key: 'regra', width: 32 },
+        { header: 'Ação recomendada', key: 'acao', width: 32 }
+      ]
+    );
+
+    // ==================== AUDITORIA 4 - DOCREF ====================
+    addSheet('AUDITORIA 4 - DOCREF',
+      'Validar DOCREF nas colunas J e R',
+      'Preencher com "-" ou número que inicie com os 5 primeiros chars do arquivo',
+      r.total, a.a4.issues,
+      [
+        { header: 'Linha', key: 'linha', width: 8 },
+        { header: 'ID', key: 'id', width: 14 },
+        { header: 'Arquivo/Modelo', key: 'arquivo', width: 38 },
+        { header: 'DOCREF em J', key: 'col1_val', width: 30 },
+        { header: 'DOCREF em R', key: 'col2_val', width: 30 },
+        { header: 'Consolidado', key: 'consolidado', width: 30 },
+        { header: 'Prefixo esperado', key: 'prefixo_esperado', width: 14 },
+        { header: 'Tipo de inconformidade', key: 'problemas', width: 22 },
+        { header: 'Regra', key: 'regra', width: 32 },
+        { header: 'Ação recomendada', key: 'acao', width: 32 }
+      ]
+    );
+
+    // ==================== AUDITORIA 5 - LM ====================
+    addSheet('AUDITORIA 5 - LM',
+      'Validar LM nas colunas K e S',
+      'Preencher com "-" ou número que inicie com os 5 primeiros chars do arquivo',
+      r.total, a.a5.issues,
+      [
+        { header: 'Linha', key: 'linha', width: 8 },
+        { header: 'ID', key: 'id', width: 14 },
+        { header: 'Arquivo/Modelo', key: 'arquivo', width: 38 },
+        { header: 'LM em K', key: 'col1_val', width: 30 },
+        { header: 'LM em S', key: 'col2_val', width: 30 },
+        { header: 'Consolidado', key: 'consolidado', width: 30 },
+        { header: 'Prefixo esperado', key: 'prefixo_esperado', width: 14 },
+        { header: 'Tipo de inconformidade', key: 'problemas', width: 22 },
+        { header: 'Regra', key: 'regra', width: 32 },
+        { header: 'Ação recomendada', key: 'acao', width: 32 }
+      ]
+    );
+
+    // ==================== AUDITORIA 6 - TAG ====================
+    const a6extras = [];
+    if (a.a6.duplicates.length) {
+      a6extras.push({
+        title: `TAGs duplicadas (${a.a6.duplicates.length} tags com múltiplas ocorrências)`,
+        rows: a.a6.duplicates.sort((x,y)=>y.ocorrencias - x.ocorrencias).slice(0, 500),
+        cols: [
+          { header: 'TAG', key: 'tag', width: 22 },
+          { header: 'Ocorrências', key: 'ocorrencias', width: 12 },
+          { header: 'Linhas (primeiras 20)', key: 'linhas', width: 40 },
+          { header: 'IDs (primeiros 20)', key: 'ids', width: 50 },
+          { header: 'Modelos', key: 'modelos', width: 40 }
+        ]
+      });
+    }
+    addSheet('AUDITORIA 6 - TAG',
+      'Validar TAG nas colunas M e U (único, obrigatório)',
+      'TAG obrigatório salvo para arquivos com EXS ou LTR no nome',
+      r.total, a.a6.issues,
+      [
+        { header: 'Linha', key: 'linha', width: 8 },
+        { header: 'ID', key: 'id', width: 14 },
+        { header: 'Arquivo/Modelo', key: 'arquivo', width: 38 },
+        { header: 'TAG em M', key: 'tag_m', width: 18 },
+        { header: 'TAG em U', key: 'tag_u', width: 18 },
+        { header: 'Consolidado', key: 'consolidado', width: 18 },
+        { header: 'Tipo de inconformidade', key: 'problemas', width: 22 },
+        { header: 'Regra', key: 'regra', width: 30 },
+        { header: 'Ação recomendada', key: 'acao', width: 28 }
+      ],
+      a6extras
+    );
+
+    // ==================== AUDITORIA 7 - DESCRIÇÃO ====================
+    addSheet('AUDITORIA 7 - DESCRICAO',
+      'Identificar descrições com CODMAT em alguns registros mas sem CODMAT em outros',
+      'Descrições idênticas devem sempre ter o mesmo CODMAT associado',
+      r.total, a.a7.issues,
+      [
+        { header: 'Linha', key: 'linha', width: 8 },
+        { header: 'ID', key: 'id', width: 14 },
+        { header: 'Arquivo/Modelo', key: 'arquivo', width: 38 },
+        { header: 'Descrição', key: 'descricao', width: 50 },
+        { header: 'CODMAT sugerido', key: 'codmat_sugerido', width: 18 },
+        { header: 'N. itens com CODMAT', key: 'n_com_codmat', width: 14 },
+        { header: 'Tipo de inconformidade', key: 'problemas', width: 22 },
+        { header: 'Regra', key: 'regra', width: 32 },
+        { header: 'Ação recomendada', key: 'acao', width: 28 }
+      ]
+    );
+
+    // ==================== RECOMENDAÇÕES GERAIS ====================
+    const rec = wb.addWorksheet('RECOMENDACOES GERAIS');
+    rec.columns = [{ width: 90 }];
+    rec.getCell('A1').value = 'RECOMENDAÇÕES GERAIS';
+    rec.getCell('A1').style = titleStyle;
+    let rr = 3;
+
+    const recList = nar?.recomendacoes || [
+      'Implementar regras de validação no momento da entrada de dados no Revit/ACC',
+      'Criar templates padronizados de famílias com atributos obrigatórios pré-configurados',
+      'Revisar templates de extração no ACC para evitar duplicação de colunas F–M e N–U',
+      'Definir CODMATs master antes da modelagem para evitar descrições divergentes',
+      'Habilitar validação de TAG única via Dynamo antes de publicação',
+      'Documentar convenção de nomenclatura de arquivos e treinar a equipe'
+    ];
+    recList.forEach(r => {
+      rec.getCell(`A${rr}`).value = '▸  ' + r;
+      rec.getCell(`A${rr}`).alignment = { wrapText: true, vertical: 'top' };
+      rec.getRow(rr).height = 30;
+      rr++;
+    });
+
+    // ==================== PREMISSAS ====================
+    const prm = wb.addWorksheet('PREMISSAS');
+    prm.columns = [{ width: 28 }, { width: 80 }];
+    prm.getCell('A1').value = 'PREMISSAS E DICIONÁRIO';
+    prm.getCell('A1').style = titleStyle;
+    prm.mergeCells('A1:B1');
+    const premissas = [
+      ['Linha de cabeçalho', 'Primeira linha da planilha'],
+      ['Consolidação de colunas alternativas', 'Se primeira coluna preenchida, usa ela; senão usa a alternativa; se ambas preenchidas e divergentes, aponta divergência'],
+      ['Comparação de texto', 'Case-insensitive, com strip de espaços'],
+      ['Valor "vazio"', 'Null, string vazia, ou apenas espaços'],
+      ['AREA válida', '138, 230, 500'],
+      ['CODMAT prefixo válido', 'Começa com "I" ou com chars 3–5 do nome do arquivo'],
+      ['DISCIPLINA esperada', 'Chars 10–12 do nome do arquivo'],
+      ['DOCREF e LM prefixo', 'Chars 1–5 do nome do arquivo'],
+      ['TAG exceção', 'Modelos com "EXS" ou "LTR" no nome dispensam TAG'],
+      ['Similaridade de descrição', 'Jaccard sobre trigramas de caracteres (0–1)'],
+      ['Colunas descritivas avaliadas', 'V, W, Z']
+    ];
+    premissas.forEach((p, i) => {
+      prm.getCell(`A${i+3}`).value = p[0];
+      prm.getCell(`A${i+3}`).font = { bold: true, color: { argb: navy } };
+      prm.getCell(`B${i+3}`).value = p[1];
+      prm.getCell(`B${i+3}`).alignment = { wrapText: true, vertical: 'top' };
+      prm.getRow(i+3).height = 30;
+    });
+
+    // ==================== DOWNLOAD ====================
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const stamp = new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
+    saveAs(blob, `Auditoria-BIM-${stamp}.xlsx`);
+
+    btn.innerHTML = '✓ Baixado · gerar novamente';
+    btn.disabled = false;
+    setStep(4, 'done');
+  } catch(err) {
+    console.error(err);
+    btn.innerHTML = '✗ Erro · tentar novamente';
+    btn.disabled = false;
+    alert('Erro ao gerar Excel: ' + err.message);
+  }
+}
+</script>
+</body>
+</html>
